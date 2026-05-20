@@ -1,0 +1,48 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int main()
+{
+    int p[2];
+
+    pipe(p);
+
+    // First child process
+    if (fork() == 0)
+    {
+        // Send output to pipe
+        dup2(p[1], 1);
+
+        close(p[0]);
+        close(p[1]);
+
+        execlp("ps", "ps", NULL);
+
+        perror("ps failed");
+        exit(1);
+    }
+
+    // Second child process
+    if (fork() == 0)
+    {
+        // Take input from pipe
+        dup2(p[0], 0);
+
+        close(p[1]);
+        close(p[0]);
+
+        execlp("grep", "grep", "bash", NULL);
+
+        perror("grep failed");
+        exit(1);
+    }
+
+    // Parent closes pipe
+    close(p[0]);
+    close(p[1]);
+
+    sleep(2);
+
+    return 0;
+}

@@ -1,0 +1,56 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int main()
+{
+    int fd[2];
+    pid_t pid;
+    int number;
+
+    // Create pipe
+    if (pipe(fd) == -1)
+    {
+        perror("Pipe failed");
+        exit(1);
+    }
+
+    pid = fork();
+
+    if (pid < 0)
+    {
+        perror("Fork failed");
+        exit(1);
+    }
+
+    /*CHILD PROCESS*/
+    if (pid == 0)
+    {
+        close(fd[1]); // Close write end
+
+        // Read number from parent
+        read(fd[0], &number, sizeof(number));
+
+        printf("Child received: %d\n", number);
+        printf("Square = %d\n", number * number);
+
+        close(fd[0]);
+    }
+
+    /* PARENT PROCESS */
+    else
+    {
+        close(fd[0]); // Close read end
+
+        number = 7;
+
+        printf("Parent sending: %d\n", number);
+
+        // Send number to child
+        write(fd[1], &number, sizeof(number));
+
+        close(fd[1]);
+    }
+
+    return 0;
+}
